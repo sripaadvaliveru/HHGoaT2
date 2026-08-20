@@ -53,7 +53,7 @@ def index_strategy(
     print(f"  [{strategy}] Chunked {len(documents)} docs → {len(chunks)} chunks in {chunk_time:.2f}s")
 
     if not chunks:
-        return {"strategy": strategy, "chunks": 0, "time": chunk_time}
+        return {"strategy": strategy, "chunks": 0, "chunk_time": chunk_time, "embed_time": 0, "store_time": 0, "total_time": chunk_time}
 
     # 2. Embed
     t1 = time.perf_counter()

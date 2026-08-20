@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import time
 
 import httpx
@@ -31,7 +32,7 @@ async def transcribe_audio(audio_bytes: bytes) -> tuple[str, float]:
                         "file": ("audio.wav", audio_bytes, "audio/wav"),
                     },
                     data={
-                        "language_code": cfg.DATASET_SUBSET,
+                        "language_code": cfg.LANGUAGE,
                     },
                 )
                 response.raise_for_status()
@@ -44,7 +45,7 @@ async def transcribe_audio(audio_bytes: bytes) -> tuple[str, float]:
             last_error = e
             if attempt < cfg.SARVAM_MAX_RETRIES - 1:
                 wait = 0.5 * (2 ** attempt)  # exponential backoff
-                time.sleep(wait)
+                await asyncio.sleep(wait)
 
     elapsed = time.perf_counter() - t0
     raise RuntimeError(

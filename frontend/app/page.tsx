@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import MicButton from '@/components/MicButton';
 import Transcript from '@/components/Transcript';
 import Passages from '@/components/Passages';

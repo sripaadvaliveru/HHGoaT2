@@ -32,7 +32,7 @@ def check_grounding(
         return False, 0.0, "No passages to ground against"
 
     answer_keywords = _extract_keywords(answer)
-    passage_text = " ".join(p.content for p in passages)
+    passage_text = " ".join(p.chunk.content for p in passages)
     passage_keywords = _extract_keywords(passage_text)
 
     if not answer_keywords:

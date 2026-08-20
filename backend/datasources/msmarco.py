@@ -7,51 +7,75 @@ from backend.datasources.base import DataSource, Document
 
 
 class MSMARCODataSource(DataSource):
-    """Load the ai4bharat/MSMARCO-XI Hindi subset from Hugging Face.
+    """Load ai4bharat/MSMARCO-XI Hindi parquet (contains both Hindi + English fields).
 
-    Each dataset row has: query, answers, passages, source_lang, target_lang.
-    We flatten each query + its passages into Documents, preserving the
-    query-passage relationship via metadata.
+    Dataset structure per row:
+      - query (Hindi), Eng_Query (English)
+      - Answer (Hindi), Eng_Answer (English)
+      - passages: { English_passages: list[str], Translated_passages: list[str], is_selected: list[int] }
+      - source_lang, target_lang
+
+    Creates Documents for BOTH English and Hindi passages so the system
+    can handle queries in either language.
     """
 
     def load(self, max_samples: int | None = None) -> list[Document]:
         limit = max_samples or cfg.DATASET_MAX_SAMPLES
 
-        ds = load_dataset(
-            cfg.DATASET_NAME,
-            cfg.DATASET_SUBSET,
-            split=cfg.DATASET_SPLIT,
-            streaming=True,
+        hindi_url = (
+            f"https://huggingface.co/datasets/{cfg.DATASET_NAME}/resolve/main/train/hintrain.parquet"
         )
+        ds = load_dataset("parquet", data_files=hindi_url, split="train", streaming=True)
 
         documents: list[Document] = []
         for idx, row in enumerate(ds):
-            if idx >= limit:
+            if len(documents) >= limit:
                 break
 
-            query = row["query"]
-            answers = row["answers"]
-            passages = row["passages"]
-
-            # passages is a dict with 'passage_text' (list[str]) and 'is_selected' (list[int])
-            passage_texts = passages.get("passage_text", [])
+            query_hi = row["query"]
+            query_en = row.get("Eng_Query", "")
+            answer_hi = row.get("Answer", "")
+            answer_en = row.get("Eng_Answer", "")
+            passages = row.get("passages", {})
             is_selected = passages.get("is_selected", [])
 
-            for pidx, ptext in enumerate(passage_texts):
+            en_passages = passages.get("English_passages", [])
+            hi_passages = passages.get("Translated_passages", [])
+
+            # Index English passages
+            for pidx, ptext in enumerate(en_passages):
                 selected = is_selected[pidx] if pidx < len(is_selected) else 0
-                doc_id = f"msmarco_{idx}_p{pidx}"
                 documents.append(
                     Document(
-                        doc_id=doc_id,
+                        doc_id=f"msmarco_{idx}_en_p{pidx}",
                         content=ptext,
                         metadata={
                             "source": "msmarco_xi",
                             "query_id": idx,
-                            "query": query,
-                            "answers": answers,
+                            "query": query_en or query_hi,
+                            "answer": answer_en or answer_hi,
                             "passage_index": pidx,
                             "is_relevant": selected == 1,
-                            "language": cfg.DATASET_SUBSET,
+                            "language": "en",
+                        },
+                    )
+                )
+
+            # Index Hindi passages
+            for pidx, ptext in enumerate(hi_passages):
+                selected = is_selected[pidx] if pidx < len(is_selected) else 0
+                documents.append(
+                    Document(
+                        doc_id=f"msmarco_{idx}_hi_p{pidx}",
+                        content=ptext,
+                        metadata={
+                            "source": "msmarco_xi",
+                            "query_id": idx,
+                            "query": query_hi,
+                            "answer": answer_hi,
+                            "passage_index": pidx,
+                            "is_relevant": selected == 1,
+                            "language": "hi",
                         },
                     )
                 )

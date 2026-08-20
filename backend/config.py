@@ -13,7 +13,8 @@ class Config:
 
     # ── Dataset ──────────────────────────────────────────────────────────
     DATASET_NAME: str = "ai4bharat/MSMARCO-XI"
-    DATASET_SUBSET: str = "default"
+    DATASET_SUBSET: str = "default"  # HuggingFace config name
+    LANGUAGE: str = "hi"             # primary language + Sarvam STT code
     DATASET_SPLIT: str = "train"
     DATASET_MAX_SAMPLES: int = 5000  # cap for indexing speed
 

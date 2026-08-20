@@ -23,15 +23,13 @@ def run_benchmark(
     limit = num_queries or cfg.BENCHMARK_BATCH_SIZE
     output_path = output_path or "benchmark_results.json"
 
-    # Load dataset for test queries
-    ds = load_dataset(
-        cfg.DATASET_NAME,
-        cfg.DATASET_SUBSET,
-        split=cfg.DATASET_SPLIT,
-        streaming=True,
+    # Load Hindi parquet only
+    hindi_url = (
+        f"https://huggingface.co/datasets/{cfg.DATASET_NAME}/resolve/main/train/hintrain.parquet"
     )
+    ds = load_dataset("parquet", data_files=hindi_url, split="train", streaming=True)
 
-    # Collect unique queries
+    # Collect unique Hindi queries
     queries: list[str] = []
     seen = set()
     for row in ds:
