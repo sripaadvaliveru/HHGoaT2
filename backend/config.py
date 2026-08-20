@@ -13,7 +13,7 @@ class Config:
 
     # ── Dataset ──────────────────────────────────────────────────────────
     DATASET_NAME: str = "ai4bharat/MSMARCO-XI"
-    DATASET_SUBSET: str = "hi"
+    DATASET_SUBSET: str = "default"
     DATASET_SPLIT: str = "train"
     DATASET_MAX_SAMPLES: int = 5000  # cap for indexing speed
 
