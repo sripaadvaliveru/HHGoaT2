@@ -68,6 +68,7 @@ class SemanticChunker(Chunker):
             current_char_start = 0
             current_char_end = len(sentences[0])
             chunk_idx = 0
+            search_start = 0
 
             for i in range(1, len(sentences)):
                 sim = self._cosine_sim(embeddings[i - 1], embeddings[i])
@@ -103,8 +104,10 @@ class SemanticChunker(Chunker):
 
                     # Start new chunk
                     current_chunk_sentences = [sentences[i]]
-                    current_char_start = current_char_end + 1
-                    current_char_end = current_char_end + len(sentences[i])
+                    pos = text.find(sentences[i], search_start)
+                    current_char_start = pos if pos >= 0 else current_char_end + 1
+                    current_char_end = current_char_start + len(sentences[i])
+                    search_start = current_char_start
                 else:
                     current_chunk_sentences.append(sentences[i])
                     current_char_end += len(sentences[i])

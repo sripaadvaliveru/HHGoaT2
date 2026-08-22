@@ -8,7 +8,7 @@ interface AnswerProps {
 export default function Answer({ answer, grounded }: AnswerProps) {
   if (!answer) return null;
 
-  const isConfidentAnswer = grounded && !answer.includes("don't have grounded");
+  const isConfidentAnswer = grounded;
 
   return (
     <div

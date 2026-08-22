@@ -57,7 +57,8 @@ class MetadataAwareChunker(Chunker):
                     )
                 else:
                     # Split oversized passage, preserving metadata
-                    sentences = text.replace("।", "।|").replace(".", ".|").split("|")
+                    import re
+                    sentences = re.split(r'(?<=[।.])\s*', text)
                     sentences = [s.strip() for s in sentences if s.strip()]
 
                     current = ""

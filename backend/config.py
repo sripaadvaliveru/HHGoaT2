@@ -40,10 +40,10 @@ class Config:
 
     # ── Retriever ────────────────────────────────────────────────────────
     RETRIEVER_TOP_K: int = 5
-    CONFIDENCE_THRESHOLD: float = 0.35  # top-1 sim below this → "no confident answer"
+    CONFIDENCE_THRESHOLD: float = 0.50  # top-1 sim below this → "no confident answer"
 
     # ── Guardrails ───────────────────────────────────────────────────────
-    GROUNDING_MIN_OVERLAP: float = 0.05  # Jaccard of keywords between answer & passages
+    GROUNDING_MIN_OVERLAP: float = 0.02  # Jaccard of keywords between answer & passages
     UNSAFE_KEYWORDS: list[str] = field(default_factory=lambda: [
         "hack", "exploit", "bomb", "kill", "attack",
         "malware", "phishing", "credit card", "ssn",

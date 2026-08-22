@@ -11,6 +11,9 @@ _UNSAFE_PATTERNS = [
     r"\b(credit card|ssn|social security)\b",
     r"\b(kill|murder|assassinat)\b",
     r"\b(terroris|bomb making)\b",
+    # Hindi equivalents
+    r"(बम|हथियार|हत्या|आतंकवाद|हैक|शोषण)",
+    r"(कैसे (बनाएं|बनाएँ|तैयार करें)).*(बम|हथियार)",
 ]
 
 # Off-topic detection: queries that are clearly outside general knowledge scope
@@ -28,11 +31,12 @@ def is_unsafe(query: str) -> tuple[bool, str | None]:
         if re.search(pattern, lower):
             return True, f"Unsafe query matched pattern: {pattern}"
 
-    # Check against explicit keyword list
+            # Check against explicit keyword list
     for kw in cfg.UNSAFE_KEYWORDS:
         if kw.lower() in lower:
             # Only flag if it's in a suspicious context
-            suspicious_contexts = ["how to", "help me", "teach me", "show me"]
+            suspicious_contexts = ["how to", "help me", "teach me", "show me",
+                                   "कैसे", "सिखाओ", "मदद", "दिखाओ"]
             if any(ctx in lower for ctx in suspicious_contexts):
                 return True, f"Unsafe keyword in suspicious context: {kw}"
 

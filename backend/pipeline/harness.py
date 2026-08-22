@@ -32,13 +32,14 @@ class RAGPipeline:
         # ── Stage 1: Speech-to-Text (if audio provided) ─────────────────
         query = pipeline_input.query
         if pipeline_input.audio_bytes:
+            t_stage = time.perf_counter()
             try:
                 stt_text, stt_time = transcribe_audio_sync(pipeline_input.audio_bytes)
                 timings["stt"] = stt_time
                 query = stt_text
                 output.transcript = stt_text
             except RuntimeError as e:
-                timings["stt"] = time.perf_counter() - total_t0
+                timings["stt"] = time.perf_counter() - t_stage
                 output.timings = timings
                 output.rejected = True
                 output.reject_reason = f"STT failed: {e}"
@@ -55,11 +56,12 @@ class RAGPipeline:
             return output
 
         # ── Stage 3: Retrieval ──────────────────────────────────────────
+        t_stage = time.perf_counter()
         try:
             results, retrieval_time = self.retriever.retrieve(query)
             timings["retrieval"] = retrieval_time
         except Exception as e:
-            timings["retrieval"] = time.perf_counter() - total_t0 - sum(timings.values())
+            timings["retrieval"] = time.perf_counter() - t_stage
             output.timings = timings
             output.rejected = True
             output.reject_reason = f"Retrieval failed: {e}"
@@ -84,13 +86,14 @@ class RAGPipeline:
             return output
 
         # ── Stage 5: Generation ─────────────────────────────────────────
+        t_stage = time.perf_counter()
         try:
             context = [r.chunk.content for r in results]
             answer, gen_time = generate_answer(query, context)
             timings["generation"] = gen_time
             output.answer = answer
         except RuntimeError as e:
-            timings["generation"] = time.perf_counter() - total_t0 - sum(timings.values())
+            timings["generation"] = time.perf_counter() - t_stage
             output.timings = timings
             output.rejected = True
             output.reject_reason = f"Generation failed: {e}"

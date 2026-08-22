@@ -50,7 +50,7 @@ export default function Home() {
     } finally {
       setLoading(false);
     }
-  }, [textInput, strategy]);
+  }, [textInput, strategy, retrievalOnly]);
 
   const handleVoiceQuery = useCallback(
     async (audioBase64: string) => {
@@ -72,7 +72,7 @@ export default function Home() {
         setLoading(false);
       }
     },
-    [strategy]
+    [strategy, retrievalOnly]
   );
 
   return (
@@ -119,7 +119,7 @@ export default function Home() {
             value={textInput}
             onChange={(e) => setTextInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleTextQuery()}
-            placeholder="e.g. भारत की राजधानी क्या है?"
+            placeholder="Try: what is cyrene"
             className="flex-1 bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm"
           />
           <button
@@ -129,6 +129,17 @@ export default function Home() {
           >
             Ask
           </button>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {['what is cyrene', 'crevice define', 'what is a network folder', 'define heritage culture'].map((q) => (
+            <button
+              key={q}
+              onClick={() => { setTextInput(q); }}
+              className="text-xs bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded px-2 py-1 text-gray-300"
+            >
+              {q}
+            </button>
+          ))}
         </div>
       </div>
 

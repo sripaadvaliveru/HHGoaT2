@@ -16,8 +16,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 # Pre-initialize pipelines for each strategy
@@ -106,15 +106,27 @@ async def query_text(req: TextQueryRequest):
 async def query_voice(req: VoiceQueryRequest):
     try:
         audio_bytes = base64.b64decode(req.audio_base64)
-    except Exception:
+        print(f"[VOICE] Received {len(audio_bytes)} bytes of audio")
+        if len(audio_bytes) > 5 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="Audio too large (max 5MB)")
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"[VOICE] Failed to decode base64: {e}")
         raise HTTPException(status_code=400, detail="Invalid base64 audio")
 
     pipeline = get_pipeline(req.strategy)
     pipeline_input = PipelineInput(query="", audio_bytes=audio_bytes, retrieval_only=req.retrieval_only)
 
     t0 = time.perf_counter()
-    output = pipeline.run(pipeline_input)
+    try:
+        output = pipeline.run(pipeline_input)
+    except Exception as e:
+        print(f"[VOICE] Pipeline error: {e}")
+        raise HTTPException(status_code=500, detail=f"Pipeline error: {e}")
     latency = time.perf_counter() - t0
+
+    print(f"[VOICE] transcript={output.transcript}, rejected={output.rejected}, latency={latency*1000:.0f}ms")
 
     return PipelineResponse(
         transcript=output.transcript,

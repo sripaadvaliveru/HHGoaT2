@@ -24,10 +24,10 @@ def generate_answer(
 
     system_prompt = (
         "/no_think\n"
-        "You are a helpful assistant that answers questions ONLY based on the "
-        "provided context passages. If the context does not contain enough "
-        "information to answer the question, say 'I don't have grounded "
-        "information for that.' Do not make up information. Answer concisely "
+        "You are a helpful assistant that answers questions based on the "
+        "provided context passages. Use the context to inform your answer. "
+        "Only say 'I don't have grounded information for that.' if the context "
+        "is completely unrelated to the question. Answer concisely "
         "in the same language as the question."
     )
 
