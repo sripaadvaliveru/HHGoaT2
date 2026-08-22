@@ -53,7 +53,7 @@ class Config:
     GROQ_API_KEY: str = field(
         default_factory=lambda: os.getenv("GROQ_API_KEY", "")
     )
-    GROQ_MODEL: str = "qwen/qwen3.6-27b"
+    GROQ_MODEL: str = "openai/gpt-oss-120b"
     GROQ_BASE_URL: str = "https://api.groq.com/openai/v1"
     GROQ_TIMEOUT: float = 10.0
     GROQ_MAX_RETRIES: int = 3

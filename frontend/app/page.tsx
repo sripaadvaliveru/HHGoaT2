@@ -29,6 +29,7 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [strategy, setStrategy] = useState('fixed_size');
   const [textInput, setTextInput] = useState('');
+  const [retrievalOnly, setRetrievalOnly] = useState(false);
 
   const handleTextQuery = useCallback(async () => {
     if (!textInput.trim()) return;
@@ -40,7 +41,7 @@ export default function Home() {
       const res = await fetch('/api/query', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: textInput, strategy }),
+        body: JSON.stringify({ query: textInput, strategy, retrieval_only: retrievalOnly }),
       });
       const data: PipelineResult = await res.json();
       setResult(data);
@@ -61,7 +62,7 @@ export default function Home() {
         const res = await fetch('/api/voice', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ audio_base64: audioBase64, strategy }),
+          body: JSON.stringify({ audio_base64: audioBase64, strategy, retrieval_only: retrievalOnly }),
         });
         const data: PipelineResult = await res.json();
         setResult(data);
@@ -93,6 +94,20 @@ export default function Home() {
           <option value="semantic">Semantic Chunking</option>
           <option value="metadata_aware">Metadata-Aware</option>
         </select>
+      </div>
+
+      {/* Retrieval-only toggle */}
+      <div className="mb-6 flex items-center gap-3">
+        <label className="relative inline-flex items-center cursor-pointer">
+          <input
+            type="checkbox"
+            checked={retrievalOnly}
+            onChange={(e) => setRetrievalOnly(e.target.checked)}
+            className="sr-only peer"
+          />
+          <div className="w-9 h-5 bg-gray-600 peer-checked:bg-blue-600 rounded-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-full"></div>
+        </label>
+        <span className="text-sm text-gray-400">Retrieval only (faster, no LLM)</span>
       </div>
 
       {/* Text input */}

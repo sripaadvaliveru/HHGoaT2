@@ -35,11 +35,13 @@ def get_pipeline(strategy: str = "fixed_size") -> RAGPipeline:
 class TextQueryRequest(BaseModel):
     query: str
     strategy: str = "fixed_size"
+    retrieval_only: bool = False
 
 
 class VoiceQueryRequest(BaseModel):
     audio_base64: str
     strategy: str = "fixed_size"
+    retrieval_only: bool = False
 
 
 class PipelineResponse(BaseModel):
@@ -82,7 +84,7 @@ async def health():
 @app.post("/api/query", response_model=PipelineResponse)
 async def query_text(req: TextQueryRequest):
     pipeline = get_pipeline(req.strategy)
-    pipeline_input = PipelineInput(query=req.query)
+    pipeline_input = PipelineInput(query=req.query, retrieval_only=req.retrieval_only)
 
     t0 = time.perf_counter()
     output = pipeline.run(pipeline_input)
@@ -108,7 +110,7 @@ async def query_voice(req: VoiceQueryRequest):
         raise HTTPException(status_code=400, detail="Invalid base64 audio")
 
     pipeline = get_pipeline(req.strategy)
-    pipeline_input = PipelineInput(query="", audio_bytes=audio_bytes)
+    pipeline_input = PipelineInput(query="", audio_bytes=audio_bytes, retrieval_only=req.retrieval_only)
 
     t0 = time.perf_counter()
     output = pipeline.run(pipeline_input)

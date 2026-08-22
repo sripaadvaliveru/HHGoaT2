@@ -62,10 +62,10 @@ def generate_answer(
             response.raise_for_status()
             data = response.json()
             answer = data["choices"][0]["message"]["content"]
-            # Strip chain-of-thought thinking if present
-            if "<think>" in answer:
-                import re
-                answer = re.sub(r"<think>.*?</think>", "", answer, flags=re.DOTALL).strip()
+            # Strip chain-of-thought thinking (handles unclosed tags too)
+            import re
+            answer = re.sub(r"<think>.*$", "", answer, flags=re.DOTALL).strip()
+            answer = re.sub(r"<think>.*?</think>", "", answer, flags=re.DOTALL).strip()
             elapsed = time.perf_counter() - t0
             return answer.strip(), elapsed
 

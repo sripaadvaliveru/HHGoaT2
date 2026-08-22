@@ -75,6 +75,14 @@ class RAGPipeline:
             output.timings = timings
             return output
 
+        # ── Skip generation if retrieval-only mode ──────────────────────
+        if pipeline_input.retrieval_only:
+            output.answer = None
+            output.grounded = True
+            timings["total"] = time.perf_counter() - total_t0
+            output.timings = timings
+            return output
+
         # ── Stage 5: Generation ─────────────────────────────────────────
         try:
             context = [r.chunk.content for r in results]
@@ -89,14 +97,19 @@ class RAGPipeline:
             return output
 
         # ── Stage 6: Post-generation grounding check ────────────────────
-        is_grounded, overlap_score, grounding_note = check_grounding(answer, results)
-        output.grounded = is_grounded
+        # Skip if the LLM already said it doesn't have grounded info
+        already_ungrounded = "don't have grounded" in answer.lower() or "no grounded" in answer.lower()
+        if already_ungrounded:
+            output.grounded = False
+        else:
+            is_grounded, overlap_score, grounding_note = check_grounding(answer, results)
+            output.grounded = is_grounded
 
-        if not is_grounded:
-            output.answer = (
-                f"I don't have grounded information for that. "
-                f"(Grounding check: {grounding_note})"
-            )
+            if not is_grounded:
+                output.answer = (
+                    f"I don't have grounded information for that. "
+                    f"(Grounding check: {grounding_note})"
+                )
 
         timings["grounding_check"] = 0.0  # negligible
         timings["total"] = time.perf_counter() - total_t0

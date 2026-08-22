@@ -40,6 +40,7 @@ class PipelineInput:
     query: str
     audio_bytes: bytes | None = None
     language: str = "hi"
+    retrieval_only: bool = False
 
 
 @dataclass

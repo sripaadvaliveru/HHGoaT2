@@ -42,6 +42,7 @@ def run_benchmark(
     strategy: str = "fixed_size",
     num_queries: int | None = None,
     output_path: str | None = None,
+    retrieval_only: bool = False,
 ) -> dict:
     """Run a batch of test queries and report P50/P70/P100 latency."""
     limit = num_queries or cfg.BENCHMARK_BATCH_SIZE
@@ -56,7 +57,7 @@ def run_benchmark(
 
     for i, query in enumerate(queries):
         print(f"  [{i+1}/{len(queries)}] {query[:60]}...")
-        pipeline_input = PipelineInput(query=query)
+        pipeline_input = PipelineInput(query=query, retrieval_only=retrieval_only)
 
         t0 = time.perf_counter()
         output = pipeline.run(pipeline_input)
@@ -121,6 +122,7 @@ if __name__ == "__main__":
     parser.add_argument("--strategy", default="fixed_size", choices=["fixed_size", "semantic", "metadata_aware"])
     parser.add_argument("--num-queries", type=int, default=30)
     parser.add_argument("--output", default="benchmark_results.json")
+    parser.add_argument("--retrieval-only", action="store_true", help="Skip LLM generation, measure retrieval only")
     args = parser.parse_args()
 
-    run_benchmark(args.strategy, args.num_queries, args.output)
+    run_benchmark(args.strategy, args.num_queries, args.output, args.retrieval_only)
