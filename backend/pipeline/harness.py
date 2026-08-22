@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import time
 
-from backend.datasources.base import PipelineInput, PipelineOutput, RetrievalResult
+from backend.datasources.base import PipelineInput, PipelineOutput
 from backend.guardrails.confidence import check_confidence
 from backend.guardrails.grounding_check import check_grounding
 from backend.guardrails.pre_retrieval import pre_retrieval_filter

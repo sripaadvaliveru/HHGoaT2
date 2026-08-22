@@ -7,7 +7,6 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from backend.config import cfg
 from backend.datasources.base import PipelineInput
 from backend.pipeline.harness import RAGPipeline
 
@@ -54,6 +53,25 @@ class PipelineResponse(BaseModel):
     latency_ms: float = 0.0
 
 
+def _sanitize(value):
+    """Convert numpy/pandas types to native Python for JSON serialization."""
+    if hasattr(value, "item"):
+        return value.item()
+    if isinstance(value, list):
+        return [_sanitize(v) for v in value]
+    return value
+
+
+def _passage_dict(r):
+    return {
+        "chunk_id": r.chunk.chunk_id,
+        "content": r.chunk.content[:500],
+        "score": round(float(r.score), 4),
+        "doc_id": r.chunk.doc_id,
+        "metadata": {k: _sanitize(v) for k, v in r.chunk.metadata.items()},
+    }
+
+
 # ── Endpoints ────────────────────────────────────────────────────────────
 
 @app.get("/health")
@@ -73,20 +91,11 @@ async def query_text(req: TextQueryRequest):
     return PipelineResponse(
         transcript=output.transcript,
         answer=output.answer,
-        passages=[
-            {
-                "chunk_id": r.chunk.chunk_id,
-                "content": r.chunk.content[:500],
-                "score": round(r.score, 4),
-                "doc_id": r.chunk.doc_id,
-                "metadata": r.chunk.metadata,
-            }
-            for r in output.passages
-        ],
+        passages=[_passage_dict(r) for r in output.passages],
         grounded=output.grounded,
         rejected=output.rejected,
         reject_reason=output.reject_reason,
-        timings=output.timings,
+        timings={k: _sanitize(v) for k, v in output.timings.items()},
         latency_ms=round(latency * 1000, 1),
     )
 
@@ -108,20 +117,11 @@ async def query_voice(req: VoiceQueryRequest):
     return PipelineResponse(
         transcript=output.transcript,
         answer=output.answer,
-        passages=[
-            {
-                "chunk_id": r.chunk.chunk_id,
-                "content": r.chunk.content[:500],
-                "score": round(r.score, 4),
-                "doc_id": r.chunk.doc_id,
-                "metadata": r.chunk.metadata,
-            }
-            for r in output.passages
-        ],
+        passages=[_passage_dict(r) for r in output.passages],
         grounded=output.grounded,
         rejected=output.rejected,
         reject_reason=output.reject_reason,
-        timings=output.timings,
+        timings={k: _sanitize(v) for k, v in output.timings.items()},
         latency_ms=round(latency * 1000, 1),
     )
 

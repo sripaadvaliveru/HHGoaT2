@@ -56,15 +56,18 @@ async def transcribe_audio(audio_bytes: bytes) -> tuple[str, float]:
 def transcribe_audio_sync(audio_bytes: bytes) -> tuple[str, float]:
     """Synchronous wrapper around the async Sarvam STT call."""
     import asyncio
+    import concurrent.futures
+
+    async def _run():
+        return await transcribe_audio(audio_bytes)
+
     try:
-        loop = asyncio.get_event_loop()
-        if loop.is_running():
-            # We're inside an async context; use a new thread
-            import concurrent.futures
-            with concurrent.futures.ThreadPoolExecutor() as pool:
-                future = pool.submit(asyncio.run, transcribe_audio(audio_bytes))
-                return future.result(timeout=cfg.SARVAM_TIMEOUT + 5)
-        else:
-            return loop.run_until_complete(transcribe_audio(audio_bytes))
+        # Try to get existing running loop (called from async context like FastAPI)
+        loop = asyncio.get_running_loop()
+        # We're inside an event loop — run in a thread to avoid blocking
+        with concurrent.futures.ThreadPoolExecutor() as pool:
+            future = pool.submit(asyncio.run, _run())
+            return future.result(timeout=cfg.SARVAM_TIMEOUT + 10)
     except RuntimeError:
-        return asyncio.run(transcribe_audio(audio_bytes))
+        # No running loop — safe to use asyncio.run directly
+        return asyncio.run(_run())

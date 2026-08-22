@@ -3,6 +3,9 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 
+from dotenv import load_dotenv
+load_dotenv()
+
 
 @dataclass(frozen=True)
 class Config:
@@ -16,7 +19,7 @@ class Config:
     DATASET_SUBSET: str = "default"  # HuggingFace config name
     LANGUAGE: str = "hi"             # primary language + Sarvam STT code
     DATASET_SPLIT: str = "train"
-    DATASET_MAX_SAMPLES: int = 5000  # cap for indexing speed
+    DATASET_MAX_SAMPLES: int = 500  # cap for indexing speed
 
     # ── Chunking ─────────────────────────────────────────────────────────
     FIXED_CHUNK_TOKENS: int = 512
@@ -40,19 +43,20 @@ class Config:
     CONFIDENCE_THRESHOLD: float = 0.35  # top-1 sim below this → "no confident answer"
 
     # ── Guardrails ───────────────────────────────────────────────────────
-    GROUNDING_MIN_OVERLAP: float = 0.15  # Jaccard of keywords between answer & passages
+    GROUNDING_MIN_OVERLAP: float = 0.05  # Jaccard of keywords between answer & passages
     UNSAFE_KEYWORDS: list[str] = field(default_factory=lambda: [
         "hack", "exploit", "bomb", "kill", "attack",
         "malware", "phishing", "credit card", "ssn",
     ])
 
-    # ── API keys ─────────────────────────────────────────────────────────
-    OPENAI_API_KEY: str = field(
-        default_factory=lambda: os.getenv("OPENAI_API_KEY", "")
+    # ── LLM (Groq cloud — free tier, sub-200ms) ──────────────────────────
+    GROQ_API_KEY: str = field(
+        default_factory=lambda: os.getenv("GROQ_API_KEY", "")
     )
-    OPENAI_MODEL: str = "gpt-4o-mini"
-    OPENAI_TIMEOUT: float = 5.0
-    OPENAI_MAX_RETRIES: int = 3
+    GROQ_MODEL: str = "qwen/qwen3.6-27b"
+    GROQ_BASE_URL: str = "https://api.groq.com/openai/v1"
+    GROQ_TIMEOUT: float = 10.0
+    GROQ_MAX_RETRIES: int = 3
 
     SARVAM_API_KEY: str = field(
         default_factory=lambda: os.getenv("SARVAM_API_KEY", "")

@@ -81,14 +81,14 @@ def index_strategy(
             embeddings=batch_emb.tolist(),
             metadatas=[
                 {
-                    "doc_id": c.doc_id,
-                    "strategy": c.strategy,
-                    "chunk_index": c.metadata.get("chunk_index", 0),
-                    "query": c.metadata.get("query", ""),
-                    "query_id": c.metadata.get("query_id", -1),
-                    "is_relevant": c.metadata.get("is_relevant", False),
-                    "language": c.metadata.get("language", ""),
-                    "source": c.metadata.get("source", ""),
+                    "doc_id": str(c.doc_id),
+                    "strategy": str(c.strategy),
+                    "chunk_index": int(c.metadata.get("chunk_index", 0)),
+                    "query": str(c.metadata.get("query", "")),
+                    "query_id": int(c.metadata.get("query_id", -1)),
+                    "is_relevant": bool(c.metadata.get("is_relevant", False)),
+                    "language": str(c.metadata.get("language", "")),
+                    "source": str(c.metadata.get("source", "")),
                 }
                 for c in batch
             ],

@@ -4,9 +4,38 @@ import json
 import time
 from pathlib import Path
 
+import pyarrow.parquet as pq
+
 from backend.config import cfg
 from backend.datasources.base import PipelineInput
 from backend.pipeline.harness import RAGPipeline
+
+
+def _load_queries(num: int) -> list[str]:
+    """Load unique queries from the cached Hindi parquet file using PyArrow."""
+    cache_path = "./hintrain.parquet"
+    if not Path(cache_path).exists():
+        raise FileNotFoundError(
+            f"{cache_path} not found. Run offline indexing first to download it."
+        )
+
+    parquet_file = pq.ParquetFile(cache_path)
+    batches = parquet_file.iter_batches(batch_size=1000, columns=["query"])
+
+    queries: list[str] = []
+    seen: set[str] = set()
+
+    for batch in batches:
+        df = batch.to_pandas()
+        for _, row in df.iterrows():
+            q = row["query"]
+            if q not in seen:
+                seen.add(q)
+                queries.append(q)
+            if len(queries) >= num + 100:
+                return queries[:num]
+
+    return queries[:num]
 
 
 def run_benchmark(
@@ -14,33 +43,11 @@ def run_benchmark(
     num_queries: int | None = None,
     output_path: str | None = None,
 ) -> dict:
-    """Run a batch of test queries and report P50/P70/P100 latency.
-
-    Pulls test queries from the dataset (skipping ones used for indexing).
-    """
-    from datasets import load_dataset
-
+    """Run a batch of test queries and report P50/P70/P100 latency."""
     limit = num_queries or cfg.BENCHMARK_BATCH_SIZE
     output_path = output_path or "benchmark_results.json"
 
-    # Load Hindi parquet only
-    hindi_url = (
-        f"https://huggingface.co/datasets/{cfg.DATASET_NAME}/resolve/main/train/hintrain.parquet"
-    )
-    ds = load_dataset("parquet", data_files=hindi_url, split="train", streaming=True)
-
-    # Collect unique Hindi queries
-    queries: list[str] = []
-    seen = set()
-    for row in ds:
-        q = row["query"]
-        if q not in seen:
-            seen.add(q)
-            queries.append(q)
-        if len(queries) >= limit + 100:  # fetch extra to ensure we get enough unique ones
-            break
-
-    queries = queries[:limit]
+    queries = _load_queries(limit)
     print(f"Benchmarking {len(queries)} queries with strategy: {strategy}")
 
     pipeline = RAGPipeline(strategy=strategy)
@@ -89,11 +96,9 @@ def run_benchmark(
         "results": results,
     }
 
-    # Save report
-    Path(output_path).write_text(json.dumps(report, indent=2, ensure_ascii=False))
+    Path(output_path).write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"\nBenchmark report saved to {output_path}")
 
-    # Print summary
     print("\n" + "=" * 50)
     print(f"BENCHMARK RESULTS — {strategy}")
     print("=" * 50)

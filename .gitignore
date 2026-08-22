@@ -68,6 +68,10 @@ venv.bak/
 .DS_Store
 Thumbs.db
 
+# Large data files
+*.parquet
+chroma_db/
+
 # Project-specific
 chroma_db/
 benchmark_results.json
